@@ -26,6 +26,7 @@ import { runtimeStateProps } from '@main/types'
 import type { Config } from '@shared/types'
 import { app, BrowserWindow } from 'electron'
 import { loadConfig } from './config/loadConfig'
+import { initYouTubeViewManager } from './features/youtube/YouTubeViewManager'
 import { restartApp } from './ipc/app'
 import { USBService } from './services/usb/USBService'
 import { checkAndInstallUdevRule } from './services/usb/udevRule'
@@ -84,6 +85,9 @@ app.whenReady().then(async () => {
   registerIpc(runtimeState, services)
   createMainWindow(runtimeState, services)
   setupSecondaryWindows(runtimeState)
+
+  const mainWin = getMainWindow()
+  if (mainWin) initYouTubeViewManager(mainWin)
 
   // Bottom plane = theme background colour. Linux: the compositor draws the backdrop. macOS: paint
   // the window content view itself. Apply now and on every config change.

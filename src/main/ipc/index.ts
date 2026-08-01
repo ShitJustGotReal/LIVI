@@ -2,6 +2,7 @@ import { registerAppIpc } from '@main/ipc/app'
 import { registerAudioIpc } from '@main/ipc/audio'
 import { registerSettingsIpc } from '@main/ipc/settings'
 import { registerUpdateIpc } from '@main/ipc/update'
+import { registerYoutubeIpc } from '@main/ipc/youtube'
 import { runtimeStateProps, ServicesProps } from '@main/types'
 
 export function registerIpc(runtimeState: runtimeStateProps, services: ServicesProps) {
@@ -9,4 +10,5 @@ export function registerIpc(runtimeState: runtimeStateProps, services: ServicesP
   registerAudioIpc()
   registerSettingsIpc(runtimeState)
   registerUpdateIpc(runtimeState, services)
+  registerYoutubeIpc(runtimeState)
 }

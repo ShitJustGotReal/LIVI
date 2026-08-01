@@ -176,6 +176,13 @@ declare global {
         getTransportState(): Promise<TransportSnapshot>
         getDevices(): Promise<DeviceView[]>
       }
+
+      youtube: {
+        activate(): Promise<{ sessionActive: boolean }>
+        deactivate(): Promise<{ sessionActive: boolean }>
+        getState(): Promise<{ sessionActive: boolean }>
+        onNavigatedBack(handler: () => void): () => void
+      }
     }
 
     app: {

@@ -1,6 +1,7 @@
 // Icons
 import CameraOutlinedIcon from '@mui/icons-material/CameraOutlined'
 import CropPortraitOutlinedIcon from '@mui/icons-material/CropPortraitOutlined'
+import OndemandVideoOutlinedIcon from '@mui/icons-material/OndemandVideoOutlined'
 import PlayCircleOutlinedIcon from '@mui/icons-material/PlayCircleOutlined'
 import SettingsOutlinedIcon from '@mui/icons-material/SettingsOutlined'
 import SpeedOutlinedIcon from '@mui/icons-material/SpeedOutlined'
@@ -26,6 +27,9 @@ export const useTabsConfig: (receivingVideo: boolean) => TabConfig[] = (receivin
   )
   const mediaOnRole = useLiviStore((s) =>
     role === 'main' ? (s.settings?.media?.main ?? true) : (s.settings?.media?.[role] ?? false)
+  )
+  const youtubeOnRole = useLiviStore((s) =>
+    role === 'main' ? (s.settings?.youtube?.main ?? true) : (s.settings?.youtube?.[role] ?? false)
   )
   const telemetryOnRole = useLiviStore((s) => {
     const d = s.settings?.dashboards
@@ -119,6 +123,15 @@ export const useTabsConfig: (receivingVideo: boolean) => TabConfig[] = (receivin
             label: 'Camera',
             path: ROUTES.CAMERA,
             icon: <CameraOutlinedIcon sx={{ fontSize: iconFontSize }} />
+          }
+        ]
+      : []),
+    ...(youtubeOnRole
+      ? [
+          {
+            label: 'YouTube',
+            path: ROUTES.YOUTUBE,
+            icon: <OndemandVideoOutlinedIcon sx={{ fontSize: iconFontSize }} />
           }
         ]
       : []),

@@ -71,6 +71,8 @@ export const DEFAULT_CONFIG: Config = {
   camera: { main: true, dash: false, aux: false },
   cameraMirror: false,
   autoSwitchOnReverse: true,
+  youtube: { main: true, dash: false, aux: false },
+  youtubeBackgroundPlay: false,
   dongleToolsIp: '',
   visualAudioDelayMs: 0,
   huVolume: 0.95,

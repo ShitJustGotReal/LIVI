@@ -1,11 +1,12 @@
 import WifiIcon from '@mui/icons-material/Wifi'
 import WifiOffIcon from '@mui/icons-material/WifiOff'
 import Box from '@mui/material/Box'
+import Chip from '@mui/material/Chip'
 import { useTheme } from '@mui/material/styles'
 import Typography from '@mui/material/Typography'
 import { useLiviStore, useStatusStore } from '@store/store'
 import { FC, PropsWithChildren, useCallback } from 'react'
-import { useLocation } from 'react-router'
+import { useLocation, useNavigate } from 'react-router'
 import { ROUTES, UI } from '../../constants'
 import { useAutoHideNav } from '../../hooks/useAutoHideNav'
 import { useBlinkingTime } from '../../hooks/useBlinkingTime'
@@ -22,8 +23,10 @@ export const AppLayout: FC<PropsWithChildren<AppLayoutProps>> = ({
   receivingVideo
 }) => {
   const { pathname } = useLocation()
+  const navigate = useNavigate()
   const settings = useLiviStore((s) => s.settings)
   const isStreaming = useStatusStore((s) => s.isStreaming)
+  const youtubeSessionActive = useStatusStore((s) => s.youtubeSessionActive)
   const time = useBlinkingTime()
   const network = useNetworkStatus()
   const theme = useTheme()
@@ -133,6 +136,26 @@ export const AppLayout: FC<PropsWithChildren<AppLayoutProps>> = ({
       >
         {children}
       </div>
+
+      {/* Resume YouTube floating chip — shown when YouTube is active in background */}
+      {youtubeSessionActive && pathname !== ROUTES.YOUTUBE && (
+        <Chip
+          label="▶ YouTube"
+          onClick={() => navigate(ROUTES.YOUTUBE)}
+          sx={{
+            position: 'fixed',
+            bottom: 16,
+            right: 16,
+            zIndex: 1200,
+            bgcolor: 'rgba(255,0,0,0.85)',
+            color: '#fff',
+            fontWeight: 700,
+            fontSize: '0.85rem',
+            cursor: 'pointer',
+            '&:hover': { bgcolor: 'rgba(200,0,0,0.95)' }
+          }}
+        />
+      )}
     </div>
   )
 }

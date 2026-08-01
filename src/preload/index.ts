@@ -71,6 +71,14 @@ ipcRenderer.on('app:media-key', (_event, command: unknown) => {
   }
 })
 
+// YouTube back-navigation handlers
+type YouTubeBackHandler = () => void
+let youtubeBackHandlers: YouTubeBackHandler[] = []
+
+ipcRenderer.on('youtube:navigated-back', () => {
+  youtubeBackHandlers.forEach((h) => h())
+})
+
 type UsbDeviceInfo =
   | { device: false; vendorId: null; productId: null; usbFwVersion: string }
   | { device: true; vendorId: number; productId: number; usbFwVersion: string }
@@ -220,6 +228,18 @@ const api = {
       telemetryHandlers = telemetryHandlers.filter((h) => h !== handler)
     },
     getTelemetrySnapshot: (): Promise<unknown> => ipcRenderer.invoke('telemetry:snapshot')
+  },
+
+  youtube: {
+    activate: (): Promise<{ sessionActive: boolean }> => ipcRenderer.invoke('youtube:activate'),
+    deactivate: (): Promise<{ sessionActive: boolean }> => ipcRenderer.invoke('youtube:deactivate'),
+    getState: (): Promise<{ sessionActive: boolean }> => ipcRenderer.invoke('youtube:get-state'),
+    onNavigatedBack: (handler: YouTubeBackHandler): (() => void) => {
+      youtubeBackHandlers.push(handler)
+      return () => {
+        youtubeBackHandlers = youtubeBackHandlers.filter((h) => h !== handler)
+      }
+    }
   }
 }
 

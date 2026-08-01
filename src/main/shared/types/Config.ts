@@ -206,6 +206,10 @@ export type Config = {
   media: WindowAssignment
   dashboards: DashboardsConfig
 
+  // YouTube tab
+  youtube: WindowAssignment
+  youtubeBackgroundPlay: boolean
+
   // Multi-window bounds
   mainScreenBounds?: WindowBounds
   dashScreenBounds?: WindowBounds

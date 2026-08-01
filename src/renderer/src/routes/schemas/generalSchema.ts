@@ -507,6 +507,39 @@ export const generalSchema: SettingsNode<Config> = {
               ]
             }
           ]
+        },
+        {
+          type: 'route',
+          label: 'YouTube',
+          labelKey: 'settings.youtube',
+          route: 'youtube',
+          path: '',
+          children: [
+            {
+              type: 'checkbox',
+              label: 'Main',
+              labelKey: 'settings.mainScreen',
+              path: 'youtube.main'
+            },
+            {
+              type: 'checkbox',
+              label: 'Dash',
+              labelKey: 'settings.dashScreen',
+              path: 'youtube.dash'
+            },
+            {
+              type: 'checkbox',
+              label: 'Aux',
+              labelKey: 'settings.auxScreen',
+              path: 'youtube.aux'
+            },
+            {
+              type: 'checkbox',
+              label: 'Keep playing in background',
+              labelKey: 'settings.youtubeBackgroundPlay',
+              path: 'youtubeBackgroundPlay'
+            }
+          ]
         }
       ]
     },

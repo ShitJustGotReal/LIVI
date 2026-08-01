@@ -7,7 +7,8 @@ export enum RoutePath {
   Media = 'media',
   Devices = 'devices',
   Settings = 'settings',
-  Telemetry = 'telemetry'
+  Telemetry = 'telemetry',
+  YouTube = 'youtube'
 }
 
 type BivariantCallback<T extends (...args: never[]) => unknown> = {

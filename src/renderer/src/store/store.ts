@@ -525,6 +525,7 @@ export interface StatusStore {
   clusterDashActive: boolean
   requestedView: string | null
   requestedViewNonce: number
+  youtubeSessionActive: boolean
 
   setCameraFound: (found: boolean) => void
   setActiveProtocol: (protocol: ActiveProtocol) => void
@@ -534,6 +535,7 @@ export interface StatusStore {
   setLights: (lights: boolean) => void
   setClusterDashActive: (active: boolean) => void
   requestView: (view: string) => void
+  setYoutubeSessionActive: (active: boolean) => void
 }
 
 export const useStatusStore = create<StatusStore>((set, get) => ({
@@ -546,6 +548,7 @@ export const useStatusStore = create<StatusStore>((set, get) => ({
   clusterDashActive: false,
   requestedView: null,
   requestedViewNonce: 0,
+  youtubeSessionActive: false,
 
   setCameraFound: (found) => set({ cameraFound: found }),
   setActiveProtocol: (protocol) => {
@@ -565,7 +568,8 @@ export const useStatusStore = create<StatusStore>((set, get) => ({
   setLights: (lights) => set({ lights }),
   setClusterDashActive: (active) => set({ clusterDashActive: active }),
   requestView: (view) =>
-    set((s) => ({ requestedView: view, requestedViewNonce: s.requestedViewNonce + 1 }))
+    set((s) => ({ requestedView: view, requestedViewNonce: s.requestedViewNonce + 1 })),
+  setYoutubeSessionActive: (active) => set({ youtubeSessionActive: active })
 }))
 
 export const useProjectionActive = (): boolean =>

@@ -3,6 +3,7 @@ export enum ROUTES {
   CLUSTER = '/cluster',
   MEDIA = '/media',
   CAMERA = '/camera',
+  YOUTUBE = '/youtube',
   DEVICES = '/devices',
   SETTINGS = '/settings',
   TELEMETRY = '/telemetry',
