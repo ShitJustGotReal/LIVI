@@ -31,7 +31,7 @@ else
   echo "   Skipping compositor rebuild, reusing existing out/compositor"
   pnpm run build:native:arm64
   pnpm run build:app
-  electron-builder --linux AppImage --arm64 --publish never --config
+  pnpm exec electron-builder --linux AppImage --arm64 --publish never --config
 fi
 
 echo "→ [3/5] Copying AppImage to install location"

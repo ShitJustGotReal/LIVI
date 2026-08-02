@@ -35,10 +35,13 @@ const BACK_BUTTON_JS = `
 `
 
 let view: WebContentsView | null = null
-let isViewShown = false
+let isInContentView = false
+let isHiddenOffScreen = false
 let sessionActive = false
 let parentWindow: BrowserWindow | null = null
 let backgroundPlayEnabled = false
+// Set when back button fires; lets the subsequent deactivate IPC skip its hide
+let backActionPending = false
 
 function createView(): WebContentsView {
   const v = new WebContentsView({
@@ -69,6 +72,7 @@ function createView(): WebContentsView {
     }
   })
 
+  console.log('[YouTube] createView: loading', YOUTUBE_TV_URL)
   v.webContents.loadURL(YOUTUBE_TV_URL).catch((err) => {
     console.error('[YouTube] Failed to load URL:', err)
   })
@@ -78,14 +82,19 @@ function createView(): WebContentsView {
 
 function handleBackAction(): void {
   if (!parentWindow || parentWindow.isDestroyed()) return
-  hideYouTubeView(backgroundPlayEnabled)
+  backActionPending = true
+  hideYouTubeView(true)
   broadcastToRenderers('youtube:navigated-back')
 }
 
 function updateBounds(): void {
   if (!view || !parentWindow || parentWindow.isDestroyed()) return
   const [w, h] = parentWindow.getContentSize()
-  view.setBounds({ x: 0, y: 0, width: w, height: h })
+  // Off-screen: keep full viewport size so IntersectionObserver/ResizeObserver see no change
+  const bounds = isHiddenOffScreen
+    ? { x: -w, y: 0, width: w, height: h }
+    : { x: 0, y: 0, width: w, height: h }
+  view.setBounds(bounds)
 }
 
 export function initYouTubeViewManager(win: BrowserWindow): void {
@@ -98,52 +107,74 @@ export function setYouTubeBackgroundPlay(enabled: boolean): void {
   backgroundPlayEnabled = enabled
 }
 
+/** Consumes the flag set by the back button; returns true if deactivate should be skipped. */
+export function takeBackActionPending(): boolean {
+  const pending = backActionPending
+  backActionPending = false
+  return pending
+}
+
 export function showYouTubeView(): void {
   if (!parentWindow || parentWindow.isDestroyed()) return
+
+  console.log(`[YouTube] showYouTubeView: isInContentView=${isInContentView} isHiddenOffScreen=${isHiddenOffScreen} sessionActive=${sessionActive}`)
 
   if (!view) {
     view = createView()
   }
 
-  updateBounds()
-
-  if (!isViewShown) {
+  if (!isInContentView) {
     parentWindow.contentView.addChildView(view)
-    isViewShown = true
+    isInContentView = true
   }
 
+  isHiddenOffScreen = false
+  updateBounds()
   sessionActive = true
+
+  view.webContents
+    .executeJavaScript(`try { const v = document.querySelector('video'); if (v) v.play().catch(()=>{}); } catch {}`)
+    .catch(() => {})
 }
 
 export function hideYouTubeView(backgroundPlay: boolean): void {
   if (!parentWindow || parentWindow.isDestroyed() || !view) return
 
-  if (isViewShown) {
-    try {
-      parentWindow.contentView.removeChildView(view)
-    } catch {}
-    isViewShown = false
-  }
+  console.log(`[YouTube] hideYouTubeView: backgroundPlay=${backgroundPlay} isInContentView=${isInContentView} isHiddenOffScreen=${isHiddenOffScreen}`)
 
-  if (!backgroundPlay) {
+  if (backgroundPlay) {
+    // Move off-screen (negative X) instead of removing or collapsing.
+    // Full viewport dimensions are preserved, so IntersectionObserver/ResizeObserver
+    // inside the page see no change — YouTube TV keeps playing audio.
+    if (isInContentView) {
+      isHiddenOffScreen = true
+      updateBounds()
+    }
+  } else {
+    isHiddenOffScreen = false
+    if (isInContentView) {
+      try {
+        parentWindow.contentView.removeChildView(view)
+      } catch {}
+      isInContentView = false
+    }
     view.webContents
-      .executeJavaScript(`
-      try { const v = document.querySelector('video'); if (v) v.pause(); } catch {}
-    `)
+      .executeJavaScript(`try { const v = document.querySelector('video'); if (v) v.pause(); } catch {}`)
       .catch(() => {})
-    sessionActive = false
   }
-  // If backgroundPlay=true, sessionActive remains true and audio continues
+  // sessionActive stays true as long as the view exists
 }
 
 export function destroyYouTubeView(): void {
+  console.log('[YouTube] destroyYouTubeView')
   if (!view) return
-  if (parentWindow && !parentWindow.isDestroyed() && isViewShown) {
+  if (parentWindow && !parentWindow.isDestroyed() && isInContentView) {
     try {
       parentWindow.contentView.removeChildView(view)
     } catch {}
   }
-  isViewShown = false
+  isInContentView = false
+  isHiddenOffScreen = false
   sessionActive = false
   view = null
 }

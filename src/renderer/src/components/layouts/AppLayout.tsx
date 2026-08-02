@@ -47,6 +47,11 @@ export const AppLayout: FC<PropsWithChildren<AppLayoutProps>> = ({
   const hideNavHome = isStreaming && pathname === ROUTES.HOME
   const hideNav = hideNavHome || (inAutoHideNavPage && clusterNavHidden)
 
+  // Auto-hide the Resume chip when AA/CarPlay is streaming fullscreen.
+  // Touch or pointer movement wakes it for INACTIVITY_HIDE_DELAY_MS before hiding again.
+  const chipAutoHide = isStreaming && pathname === ROUTES.HOME
+  const { hidden: chipHidden, wake: chipWake } = useAutoHideNav(chipAutoHide)
+
   // Steering wheel position
   const isRhd = Number(settings?.hand ?? 0) === 1
   const layoutDirection: 'row' | 'row-reverse' = isRhd ? 'row-reverse' : 'row'
@@ -141,18 +146,25 @@ export const AppLayout: FC<PropsWithChildren<AppLayoutProps>> = ({
       {youtubeSessionActive && pathname !== ROUTES.YOUTUBE && (
         <Chip
           label="▶ YouTube"
-          onClick={() => navigate(ROUTES.YOUTUBE)}
+          onClick={() => {
+            chipWake()
+            navigate(ROUTES.YOUTUBE)
+          }}
+          onPointerEnter={() => chipWake()}
           sx={{
             position: 'fixed',
-            bottom: 16,
-            right: 16,
+            top: 12,
+            left: 12,
             zIndex: 1200,
-            bgcolor: 'rgba(255,0,0,0.85)',
+            bgcolor: 'rgba(200,0,0,0.88)',
             color: '#fff',
             fontWeight: 700,
             fontSize: '0.85rem',
             cursor: 'pointer',
-            '&:hover': { bgcolor: 'rgba(200,0,0,0.95)' }
+            opacity: chipHidden ? 0 : 1,
+            transition: 'opacity 300ms ease',
+            pointerEvents: chipHidden ? 'none' : 'auto',
+            '&:hover': { bgcolor: 'rgba(160,0,0,0.97)' }
           }}
         />
       )}
