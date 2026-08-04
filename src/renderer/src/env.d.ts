@@ -182,6 +182,7 @@ declare global {
         deactivate(): Promise<{ sessionActive: boolean }>
         getState(): Promise<{ sessionActive: boolean }>
         onNavigatedBack(handler: () => void): () => void
+        onExited(handler: () => void): () => void
       }
     }
 

@@ -20,7 +20,8 @@ const START_PAGE_ROUTE: Record<string, string> = {
   media: ROUTES.MEDIA,
   camera: ROUTES.CAMERA,
   settings: ROUTES.SETTINGS,
-  telemetry: ROUTES.TELEMETRY
+  telemetry: ROUTES.TELEMETRY,
+  youtube: ROUTES.YOUTUBE
 }
 
 const VIEW_ROUTE: Record<string, string> = {

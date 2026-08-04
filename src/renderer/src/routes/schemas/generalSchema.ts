@@ -510,8 +510,8 @@ export const generalSchema: SettingsNode<Config> = {
         },
         {
           type: 'route',
-          label: 'YouTube',
-          labelKey: 'settings.youtube',
+          label: 'YouTube Settings',
+          labelKey: 'settings.youtubeSettings',
           route: 'youtube',
           path: '',
           children: [
@@ -817,6 +817,7 @@ export const generalSchema: SettingsNode<Config> = {
         { label: 'Telemetry', labelKey: 'settings.startPageTelemetry', value: 'telemetry' },
         { label: 'Media', labelKey: 'settings.startPageMedia', value: 'media' },
         { label: 'Camera', labelKey: 'settings.startPageCamera', value: 'camera' },
+        { label: 'YouTube', labelKey: 'settings.startPageYoutube', value: 'youtube' },
         { label: 'Settings', labelKey: 'settings.startPageSettings', value: 'settings' }
       ],
       page: {

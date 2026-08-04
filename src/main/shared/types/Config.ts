@@ -183,7 +183,7 @@ export type Config = {
   autoSwitchOnReverse: boolean
 
   // LIVI UI
-  startPage: 'home' | 'media' | 'maps' | 'telemetry' | 'camera' | 'settings'
+  startPage: 'home' | 'media' | 'maps' | 'telemetry' | 'camera' | 'settings' | 'youtube'
   language: string
   kiosk: WindowAssignment
   uiZoomPercent: number

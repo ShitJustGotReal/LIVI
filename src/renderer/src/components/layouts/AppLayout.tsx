@@ -26,7 +26,6 @@ export const AppLayout: FC<PropsWithChildren<AppLayoutProps>> = ({
   const navigate = useNavigate()
   const settings = useLiviStore((s) => s.settings)
   const isStreaming = useStatusStore((s) => s.isStreaming)
-  const youtubeSessionActive = useStatusStore((s) => s.youtubeSessionActive)
   const time = useBlinkingTime()
   const network = useNetworkStatus()
   const theme = useTheme()
@@ -142,8 +141,8 @@ export const AppLayout: FC<PropsWithChildren<AppLayoutProps>> = ({
         {children}
       </div>
 
-      {/* Resume YouTube floating chip — shown when YouTube is active in background */}
-      {youtubeSessionActive && pathname !== ROUTES.YOUTUBE && (
+      {/* YouTube chip — always visible on home/AA screen, auto-hides during streaming */}
+      {pathname === ROUTES.HOME && (
         <Chip
           label="▶ YouTube"
           onClick={() => {

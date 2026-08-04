@@ -39,7 +39,9 @@ let isInContentView = false
 let isHiddenOffScreen = false
 let sessionActive = false
 let parentWindow: BrowserWindow | null = null
-let backgroundPlayEnabled = false
+let needsReload = false
+let currentLoadFailed = false
+let reloadTimer: ReturnType<typeof setTimeout> | null = null
 // Set when back button fires; lets the subsequent deactivate IPC skip its hide
 let backActionPending = false
 
@@ -61,8 +63,47 @@ function createView(): WebContentsView {
     v.webContents.executeJavaScript(BACK_BUTTON_JS).catch(() => {})
   }
 
-  v.webContents.on('did-finish-load', injectBackButton)
-  v.webContents.on('did-navigate-in-page', injectBackButton)
+  v.webContents.on('did-finish-load', () => {
+    const url = v.webContents.getURL()
+    if (currentLoadFailed) {
+      // Service worker served cached content after a network failure — keep retrying
+      console.log(`[YouTube] did-finish-load after failure (url="${url}"), retry continues`)
+      currentLoadFailed = false
+    } else if (url.startsWith('https://www.youtube.com')) {
+      console.log('[YouTube] did-finish-load: YouTube loaded successfully')
+      needsReload = false
+      if (reloadTimer) {
+        clearTimeout(reloadTimer)
+        reloadTimer = null
+      }
+    }
+    injectBackButton()
+  })
+  v.webContents.on('did-navigate-in-page', () => {
+    injectBackButton()
+  })
+  v.webContents.on('did-navigate', (_e, url) => {
+    if (url && !url.startsWith('https://www.youtube.com')) {
+      console.log(`[YouTube] YouTube TV navigated away: ${url}`)
+      needsReload = true
+      broadcastToRenderers('youtube:exited')
+    }
+  })
+  v.webContents.on('render-process-gone', (_e, details) => {
+    console.log(`[YouTube] renderer process gone: ${details.reason}`)
+    needsReload = true
+    broadcastToRenderers('youtube:exited')
+  })
+  v.webContents.on('did-fail-load', (_e, errorCode, _desc, validatedURL) => {
+    if (errorCode === -3) return // ERR_ABORTED — normal cancel
+    if (validatedURL === YOUTUBE_TV_URL) {
+      console.log(`[YouTube] did-fail-load: errorCode=${errorCode}`)
+      currentLoadFailed = true
+      needsReload = true
+      // If the view is on-screen, retry automatically rather than waiting for user interaction
+      if (isInContentView && !isHiddenOffScreen) scheduleReload()
+    }
+  })
 
   // Intercept back-navigation from the injected button
   v.webContents.on('will-navigate', (event, url) => {
@@ -72,11 +113,8 @@ function createView(): WebContentsView {
     }
   })
 
-  console.log('[YouTube] createView: loading', YOUTUBE_TV_URL)
-  v.webContents.loadURL(YOUTUBE_TV_URL).catch((err) => {
-    console.error('[YouTube] Failed to load URL:', err)
-  })
-
+  // loadURL is deliberately not called here — showYouTubeView owns all load decisions
+  console.log('[YouTube] createView: view ready')
   return v
 }
 
@@ -97,14 +135,24 @@ function updateBounds(): void {
   view.setBounds(bounds)
 }
 
+function scheduleReload(delayMs = 3000): void {
+  if (reloadTimer) clearTimeout(reloadTimer)
+  reloadTimer = setTimeout(() => {
+    reloadTimer = null
+    if (!view || view.webContents.isDestroyed()) return
+    if (!isInContentView || isHiddenOffScreen) return
+    console.log('[YouTube] auto-retry loadURL after network failure')
+    currentLoadFailed = false
+    view.webContents
+      .loadURL(YOUTUBE_TV_URL)
+      .catch((err) => console.error('[YouTube] auto-retry failed:', err))
+  }, delayMs)
+}
+
 export function initYouTubeViewManager(win: BrowserWindow): void {
   parentWindow = win
   win.on('resize', updateBounds)
   win.on('resized', updateBounds)
-}
-
-export function setYouTubeBackgroundPlay(enabled: boolean): void {
-  backgroundPlayEnabled = enabled
 }
 
 /** Consumes the flag set by the back button; returns true if deactivate should be skipped. */
@@ -117,9 +165,18 @@ export function takeBackActionPending(): boolean {
 export function showYouTubeView(): void {
   if (!parentWindow || parentWindow.isDestroyed()) return
 
-  console.log(`[YouTube] showYouTubeView: isInContentView=${isInContentView} isHiddenOffScreen=${isHiddenOffScreen} sessionActive=${sessionActive}`)
+  console.log(
+    `[YouTube] showYouTubeView: isInContentView=${isInContentView} isHiddenOffScreen=${isHiddenOffScreen} sessionActive=${sessionActive}`
+  )
 
   if (!view) {
+    view = createView()
+  } else if (!view.webContents || view.webContents.isDestroyed()) {
+    console.log('[YouTube] webContents unavailable, recreating view')
+    try {
+      parentWindow.contentView.removeChildView(view)
+    } catch {}
+    isInContentView = false
     view = createView()
   }
 
@@ -132,15 +189,30 @@ export function showYouTubeView(): void {
   updateBounds()
   sessionActive = true
 
+  if (needsReload || !view.webContents.getURL().startsWith('https://www.youtube.com')) {
+    const currentUrl = view.webContents.getURL()
+    console.log(`[YouTube] loading YouTube TV (needsReload=${needsReload}, url="${currentUrl}")`)
+    currentLoadFailed = false
+    needsReload = false
+    view.webContents
+      .loadURL(YOUTUBE_TV_URL)
+      .catch((err) => console.error('[YouTube] loadURL failed:', err))
+    return
+  }
+
   view.webContents
-    .executeJavaScript(`try { const v = document.querySelector('video'); if (v) v.play().catch(()=>{}); } catch {}`)
+    .executeJavaScript(
+      `try { const v = document.querySelector('video'); if (v) v.play().catch(()=>{}); } catch {}`
+    )
     .catch(() => {})
 }
 
 export function hideYouTubeView(backgroundPlay: boolean): void {
   if (!parentWindow || parentWindow.isDestroyed() || !view) return
 
-  console.log(`[YouTube] hideYouTubeView: backgroundPlay=${backgroundPlay} isInContentView=${isInContentView} isHiddenOffScreen=${isHiddenOffScreen}`)
+  console.log(
+    `[YouTube] hideYouTubeView: backgroundPlay=${backgroundPlay} isInContentView=${isInContentView} isHiddenOffScreen=${isHiddenOffScreen}`
+  )
 
   if (backgroundPlay) {
     // Move off-screen (negative X) instead of removing or collapsing.
@@ -159,7 +231,9 @@ export function hideYouTubeView(backgroundPlay: boolean): void {
       isInContentView = false
     }
     view.webContents
-      .executeJavaScript(`try { const v = document.querySelector('video'); if (v) v.pause(); } catch {}`)
+      .executeJavaScript(
+        `try { const v = document.querySelector('video'); if (v) v.pause(); } catch {}`
+      )
       .catch(() => {})
   }
   // sessionActive stays true as long as the view exists
@@ -167,6 +241,12 @@ export function hideYouTubeView(backgroundPlay: boolean): void {
 
 export function destroyYouTubeView(): void {
   console.log('[YouTube] destroyYouTubeView')
+  if (reloadTimer) {
+    clearTimeout(reloadTimer)
+    reloadTimer = null
+  }
+  currentLoadFailed = false
+  needsReload = false
   if (!view) return
   if (parentWindow && !parentWindow.isDestroyed() && isInContentView) {
     try {

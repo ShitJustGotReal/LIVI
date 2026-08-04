@@ -79,6 +79,11 @@ ipcRenderer.on('youtube:navigated-back', () => {
   youtubeBackHandlers.forEach((h) => h())
 })
 
+let youtubeExitedHandlers: YouTubeBackHandler[] = []
+ipcRenderer.on('youtube:exited', () => {
+  youtubeExitedHandlers.forEach((h) => h())
+})
+
 type UsbDeviceInfo =
   | { device: false; vendorId: null; productId: null; usbFwVersion: string }
   | { device: true; vendorId: number; productId: number; usbFwVersion: string }
@@ -238,6 +243,12 @@ const api = {
       youtubeBackHandlers.push(handler)
       return () => {
         youtubeBackHandlers = youtubeBackHandlers.filter((h) => h !== handler)
+      }
+    },
+    onExited: (handler: YouTubeBackHandler): (() => void) => {
+      youtubeExitedHandlers.push(handler)
+      return () => {
+        youtubeExitedHandlers = youtubeExitedHandlers.filter((h) => h !== handler)
       }
     }
   }
