@@ -1,7 +1,6 @@
 import WifiIcon from '@mui/icons-material/Wifi'
 import WifiOffIcon from '@mui/icons-material/WifiOff'
 import Box from '@mui/material/Box'
-import Chip from '@mui/material/Chip'
 import { useTheme } from '@mui/material/styles'
 import Typography from '@mui/material/Typography'
 import { useLiviStore, useStatusStore } from '@store/store'
@@ -45,11 +44,6 @@ export const AppLayout: FC<PropsWithChildren<AppLayoutProps>> = ({
 
   const hideNavHome = isStreaming && pathname === ROUTES.HOME
   const hideNav = hideNavHome || (inAutoHideNavPage && clusterNavHidden)
-
-  // Auto-hide the Resume chip when AA/CarPlay is streaming fullscreen.
-  // Touch or pointer movement wakes it for INACTIVITY_HIDE_DELAY_MS before hiding again.
-  const chipAutoHide = isStreaming && pathname === ROUTES.HOME
-  const { hidden: chipHidden, wake: chipWake } = useAutoHideNav(chipAutoHide)
 
   // Steering wheel position
   const isRhd = Number(settings?.hand ?? 0) === 1
@@ -141,31 +135,33 @@ export const AppLayout: FC<PropsWithChildren<AppLayoutProps>> = ({
         {children}
       </div>
 
-      {/* YouTube chip — always visible on home/AA screen, auto-hides during streaming */}
+      {/* YouTube button — matches AA right-side taskbar style; center at (1235,206) */}
       {pathname === ROUTES.HOME && (
-        <Chip
-          label="▶ YouTube"
-          onClick={() => {
-            chipWake()
-            navigate(ROUTES.YOUTUBE)
-          }}
-          onPointerEnter={() => chipWake()}
-          sx={{
+        <button
+          onClick={() => navigate(ROUTES.YOUTUBE)}
+          style={{
             position: 'fixed',
-            top: 12,
-            left: 12,
-            zIndex: 1200,
-            bgcolor: 'rgba(200,0,0,0.88)',
-            color: '#fff',
-            fontWeight: 700,
-            fontSize: '0.85rem',
+            left: 1204,
+            top: 175,
+            width: 62,
+            height: 62,
+            borderRadius: '50%',
+            background: 'rgba(28,28,28,0.85)',
+            border: '1.5px solid rgba(255,255,255,0.2)',
+            boxShadow: '0 2px 10px rgba(0,0,0,0.5)',
             cursor: 'pointer',
-            opacity: chipHidden ? 0 : 1,
-            transition: 'opacity 300ms ease',
-            pointerEvents: chipHidden ? 'none' : 'auto',
-            '&:hover': { bgcolor: 'rgba(160,0,0,0.97)' }
+            zIndex: 1200,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: 0
           }}
-        />
+        >
+          <svg viewBox="0 0 28 20" width="36" height="26" aria-hidden="true">
+            <rect x="0" y="0" width="28" height="20" rx="5" fill="#FF0000" />
+            <polygon points="11,5 11,15 20,10" fill="white" />
+          </svg>
+        </button>
       )}
     </div>
   )

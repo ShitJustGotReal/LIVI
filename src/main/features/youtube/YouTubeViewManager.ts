@@ -3,34 +3,58 @@ import { BrowserWindow, WebContentsView } from 'electron'
 
 const YOUTUBE_TV_URL = 'https://www.youtube.com/tv'
 
-// Floating "back to LIVI" button injected into the YouTube page
-const BACK_BUTTON_JS = `
+// Overlay buttons injected into the YouTube page — positioned to match AA right-side taskbar.
+// Uses createElementNS (no innerHTML) to avoid YouTube TV's Trusted Types CSP enforcement.
+const OVERLAY_BUTTONS_JS = `
 (function() {
-  if (document.getElementById('__livi-back-btn__')) return;
-  const btn = document.createElement('button');
-  btn.id = '__livi-back-btn__';
-  btn.textContent = '\u2190 Back to LIVI';
-  Object.assign(btn.style, {
-    position: 'fixed',
-    top: '12px',
-    left: '12px',
-    zIndex: '999999',
-    padding: '8px 18px',
-    background: 'rgba(0,0,0,0.78)',
-    color: '#fff',
-    border: '1.5px solid rgba(255,255,255,0.35)',
-    borderRadius: '8px',
-    fontSize: '15px',
-    fontWeight: '600',
-    cursor: 'pointer',
-    fontFamily: 'sans-serif',
-    userSelect: 'none',
-    boxShadow: '0 2px 8px rgba(0,0,0,0.4)',
-  });
-  btn.addEventListener('click', () => {
-    location.href = 'livi://back';
-  });
-  document.body.appendChild(btn);
+  function makeSvgIcon(pathD) {
+    var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('width', '30');
+    svg.setAttribute('height', '30');
+    var path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    path.setAttribute('d', pathD);
+    path.setAttribute('fill', 'white');
+    svg.appendChild(path);
+    return svg;
+  }
+
+  function makeBtn(id, pathD, top, onClick) {
+    if (document.getElementById(id)) return;
+    var btn = document.createElement('button');
+    btn.id = id;
+    btn.appendChild(makeSvgIcon(pathD));
+    Object.assign(btn.style, {
+      position: 'fixed',
+      left: '1204px',
+      top: top + 'px',
+      width: '62px',
+      height: '62px',
+      borderRadius: '50%',
+      background: 'rgba(28,28,28,0.82)',
+      border: '1.5px solid rgba(255,255,255,0.2)',
+      boxShadow: '0 2px 10px rgba(0,0,0,0.55)',
+      cursor: 'pointer',
+      zIndex: '999999',
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      padding: '0',
+      outline: 'none',
+    });
+    btn.addEventListener('click', onClick);
+    document.body.appendChild(btn);
+  }
+
+  // Back to LIVI — home icon (center at 1235,283)
+  makeBtn('__livi-back-livi__', 'M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z', 252,
+    function() { location.href = 'livi://back'; }
+  );
+
+  // YouTube back — left-arrow icon (center at 1235,437)
+  makeBtn('__livi-back-yt__', 'M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z', 406,
+    function() { history.back(); }
+  );
 })();
 `
 
@@ -60,7 +84,7 @@ function createView(): WebContentsView {
 
   const injectBackButton = () => {
     if (v.webContents.isDestroyed()) return
-    v.webContents.executeJavaScript(BACK_BUTTON_JS).catch(() => {})
+    v.webContents.executeJavaScript(OVERLAY_BUTTONS_JS).catch(() => {})
   }
 
   v.webContents.on('did-finish-load', () => {
