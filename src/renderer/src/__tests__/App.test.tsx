@@ -25,7 +25,8 @@ vi.mock('../components/pages', () => ({
   Camera: () => <div data-testid="camera" />,
   Devices: () => <div data-testid="devices" />,
   Maps: () => <div data-testid="maps" />,
-  Telemetry: () => <div data-testid="telemetry" />
+  Telemetry: () => <div data-testid="telemetry" />,
+  YouTube: () => <div data-testid="youtube" />
 }))
 
 vi.mock('../components/layouts/AppLayout', () => ({

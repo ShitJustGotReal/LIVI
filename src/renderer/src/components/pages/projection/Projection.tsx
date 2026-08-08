@@ -8,6 +8,7 @@ import { createProjectionWorker } from '@worker/createProjectionWorker'
 import type { KeyCommand, ProjectionWorker, UsbEvent, WorkerToUI } from '@worker/types'
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router'
+import { ROUTES } from '../../../constants'
 import { useFftPcm } from '../../../hooks/useFftPcm'
 import {
   type ActiveProtocol,
@@ -118,7 +119,8 @@ const CarplayComponent: React.FC<CarplayProps> = ({
   useEffect(() => {
     const prev = prevPathnameRef.current
     prevPathnameRef.current = pathname
-    if (pathname !== '/' || prev === '/') return
+    // YouTube runs alongside AA without interrupting it — no home command needed on return
+    if (pathname !== '/' || prev === '/' || prev === ROUTES.YOUTUBE) return
     if (!isProjectionActive) return
     // Attention-driven switches (Siri / call) must NOT press the CarPlay home button:
     // 'home' dismisses an in-progress Siri session immediately.
