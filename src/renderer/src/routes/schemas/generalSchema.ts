@@ -538,6 +538,22 @@ export const generalSchema: SettingsNode<Config> = {
               label: 'Keep playing in background',
               labelKey: 'settings.youtubeBackgroundPlay',
               path: 'youtubeBackgroundPlay'
+            },
+            {
+              type: 'number',
+              label: 'Touch scroll step',
+              labelKey: 'settings.youtubeTouchStepPx',
+              path: 'youtubeTouchStepPx',
+              displayValue: true,
+              displayValueUnit: 'px',
+              min: 10,
+              max: 200,
+              step: 5,
+              default: 60,
+              page: {
+                title: 'Touch Scroll Step',
+                labelTitle: 'settings.youtubeTouchStepPx'
+              }
             }
           ]
         }

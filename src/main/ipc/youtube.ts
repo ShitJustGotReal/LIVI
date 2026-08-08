@@ -2,13 +2,17 @@ import {
   destroyYouTubeView,
   getYouTubeViewState,
   hideYouTubeView,
+  setYouTubeTouchStepPx,
   showYouTubeView,
   takeBackActionPending
 } from '@main/features/youtube/YouTubeViewManager'
 import type { runtimeStateProps } from '@main/types'
 import { registerIpcHandle } from './register'
+import { configEvents } from './utils'
 
 export function registerYoutubeIpc(runtimeState: runtimeStateProps): void {
+  setYouTubeTouchStepPx(runtimeState.config.youtubeTouchStepPx ?? 60)
+  configEvents.on('changed', (cfg) => setYouTubeTouchStepPx(cfg.youtubeTouchStepPx ?? 60))
   registerIpcHandle('youtube:activate', () => {
     showYouTubeView()
     return getYouTubeViewState()

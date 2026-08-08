@@ -73,6 +73,7 @@ export const DEFAULT_CONFIG: Config = {
   autoSwitchOnReverse: true,
   youtube: { main: true, dash: false, aux: false },
   youtubeBackgroundPlay: true,
+  youtubeTouchStepPx: 60,
   dongleToolsIp: '',
   visualAudioDelayMs: 0,
   huVolume: 0.95,

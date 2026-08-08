@@ -129,7 +129,10 @@ export default defineConfig({
       },
 
       preload: {
-        input: resolve(__dirname, 'src/preload/index.ts'),
+        input: {
+          index: resolve(__dirname, 'src/preload/index.ts'),
+          youtube: resolve(__dirname, 'src/preload/youtube.ts')
+        },
         vite: {
           resolve: {
             alias: mainAlias
@@ -141,6 +144,7 @@ export default defineConfig({
               external: ['electron', ...NODE_BUILTINS],
               output: {
                 format: 'cjs',
+                codeSplitting: true,
                 entryFileNames: '[name].js'
               }
             }

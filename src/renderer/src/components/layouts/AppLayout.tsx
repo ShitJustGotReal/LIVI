@@ -53,6 +53,11 @@ export const AppLayout: FC<PropsWithChildren<AppLayoutProps>> = ({
     window.app?.notifyUserActivity?.()
   }, [])
 
+  // CSS px needed to render 63 physical px at the current zoom/DPR (devicePixelRatio = display DPR × zoom)
+  const ytBtnSize = Math.round(63 / window.devicePixelRatio)
+  const ytIconW = Math.round((ytBtnSize * 36) / 63)
+  const ytIconH = Math.round((ytBtnSize * 26) / 63)
+
   return (
     <div
       id="main"
@@ -135,16 +140,16 @@ export const AppLayout: FC<PropsWithChildren<AppLayoutProps>> = ({
         {children}
       </div>
 
-      {/* YouTube button — matches AA right-side taskbar style; center at (1235,206) */}
-      {pathname === ROUTES.HOME && (
+      {/* YouTube button — only shown when AA/CarPlay is streaming; vw/vh so zoom-factor-independent */}
+      {pathname === ROUTES.HOME && isStreaming && (
         <button
           onClick={() => navigate(ROUTES.YOUTUBE)}
           style={{
             position: 'fixed',
-            left: 1204,
-            top: 175,
-            width: 62,
-            height: 62,
+            right: '1.016vw',
+            top: '24.3vh',
+            width: ytBtnSize,
+            height: ytBtnSize,
             borderRadius: '50%',
             background: 'rgba(28,28,28,0.85)',
             border: '1.5px solid rgba(255,255,255,0.2)',
@@ -157,7 +162,7 @@ export const AppLayout: FC<PropsWithChildren<AppLayoutProps>> = ({
             padding: 0
           }}
         >
-          <svg viewBox="0 0 28 20" width="36" height="26" aria-hidden="true">
+          <svg viewBox="0 0 28 20" width={ytIconW} height={ytIconH} aria-hidden="true">
             <rect x="0" y="0" width="28" height="20" rx="5" fill="#FF0000" />
             <polygon points="11,5 11,15 20,10" fill="white" />
           </svg>

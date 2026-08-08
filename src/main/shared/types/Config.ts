@@ -209,6 +209,7 @@ export type Config = {
   // YouTube tab
   youtube: WindowAssignment
   youtubeBackgroundPlay: boolean
+  youtubeTouchStepPx: number
 
   // Multi-window bounds
   mainScreenBounds?: WindowBounds
