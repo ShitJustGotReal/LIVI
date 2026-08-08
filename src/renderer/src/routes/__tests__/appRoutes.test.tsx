@@ -4,7 +4,8 @@ vi.mock('../../components/pages', () => ({
   Camera: () => null,
   Devices: () => null,
   Maps: () => null,
-  Telemetry: () => null
+  Telemetry: () => null,
+  YouTube: () => null
 }))
 vi.mock('../../components/layouts/Layout', () => ({
   Layout: () => null
@@ -22,7 +23,15 @@ describe('appRoutes', () => {
   test('contains expected top-level app routes', async () => {
     const root = appRoutes[0]
     const paths = (root.children ?? []).map((r: any) => r.path)
-    expect(paths).toEqual(['/home', '/telemetry', '/cluster', '/media', '/camera', '/settings/*'])
+    expect(paths).toEqual([
+      '/home',
+      '/telemetry',
+      '/cluster',
+      '/media',
+      '/camera',
+      '/youtube',
+      '/settings/*'
+    ])
   })
 
   test('falls back to empty settings children when settingsRoutes is missing', async () => {
@@ -34,7 +43,8 @@ describe('appRoutes', () => {
       Camera: () => null,
       Devices: () => null,
       Maps: () => null,
-      Telemetry: () => null
+      Telemetry: () => null,
+      YouTube: () => null
     }))
     vi.doMock('../../components/layouts/Layout', () => ({
       Layout: () => null
