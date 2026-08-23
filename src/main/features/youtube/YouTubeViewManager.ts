@@ -3,6 +3,7 @@ import { broadcastToRenderers } from '@main/window/broadcast'
 import { BrowserWindow, ipcMain, WebContentsView } from 'electron'
 
 const YOUTUBE_TV_URL = 'https://www.youtube.com/tv'
+const FALLBACK_URL = `file://${join(__dirname, '../renderer/youtube-fallback.html')}`
 
 let touchStepPx = 60
 
@@ -188,6 +189,9 @@ let sessionActive = false
 let parentWindow: BrowserWindow | null = null
 let needsReload = false
 let currentLoadFailed = false
+let isShowingFallback = false
+// When true, the next did-finish-load for FALLBACK_URL will immediately chain into loadURL(YOUTUBE_TV_URL)
+let pendingYouTubeLoad = false
 let reloadTimer: ReturnType<typeof setTimeout> | null = null
 // Set when back button fires; lets the subsequent deactivate IPC skip its hide
 let backActionPending = false
@@ -204,6 +208,7 @@ function createView(): WebContentsView {
     }
   })
 
+  v.setBackgroundColor('#121212')
   v.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
 
   const injectBackButton = () => {
@@ -213,6 +218,14 @@ function createView(): WebContentsView {
 
   v.webContents.on('did-finish-load', () => {
     const url = v.webContents.getURL()
+    if (url === FALLBACK_URL) {
+      if (pendingYouTubeLoad && isInContentView) {
+        pendingYouTubeLoad = false
+        isShowingFallback = false
+        v.webContents.loadURL(YOUTUBE_TV_URL).catch(() => {})
+      }
+      return
+    }
     if (currentLoadFailed) {
       // Service worker served cached content after a network failure — keep retrying
       console.log(`[YouTube] did-finish-load after failure (url="${url}"), retry continues`)
@@ -220,6 +233,7 @@ function createView(): WebContentsView {
     } else if (url.startsWith('https://www.youtube.com')) {
       console.log('[YouTube] did-finish-load: YouTube loaded successfully')
       needsReload = false
+      isShowingFallback = false
       if (reloadTimer) {
         clearTimeout(reloadTimer)
         reloadTimer = null
@@ -231,6 +245,7 @@ function createView(): WebContentsView {
     injectBackButton()
   })
   v.webContents.on('did-navigate', (_e, url) => {
+    if (url === FALLBACK_URL) return // Displaying the fallback html page until network comes up
     if (url && !url.startsWith('https://www.youtube.com')) {
       console.log(`[YouTube] YouTube TV navigated away: ${url}`)
       needsReload = true
@@ -248,6 +263,11 @@ function createView(): WebContentsView {
       console.log(`[YouTube] did-fail-load: errorCode=${errorCode}`)
       currentLoadFailed = true
       needsReload = true
+      pendingYouTubeLoad = false
+      if (!isShowingFallback) {
+        isShowingFallback = true
+        v.webContents.loadURL(FALLBACK_URL).catch(() => {})
+      }
       // If the view is on-screen, retry automatically rather than waiting for user interaction
       if (isInContentView && !isHiddenOffScreen) scheduleReload()
     }
@@ -289,10 +309,12 @@ function scheduleReload(delayMs = 3000): void {
     reloadTimer = null
     if (!view || view.webContents.isDestroyed()) return
     if (!isInContentView || isHiddenOffScreen) return
-    console.log('[YouTube] auto-retry loadURL after network failure')
+    console.log('[YouTube] auto-retry: loading fallback then YouTube')
     currentLoadFailed = false
+    isShowingFallback = true
+    pendingYouTubeLoad = true
     view.webContents
-      .loadURL(YOUTUBE_TV_URL)
+      .loadURL(FALLBACK_URL)
       .catch((err) => console.error('[YouTube] auto-retry failed:', err))
   }, delayMs)
 }
@@ -360,8 +382,10 @@ export function showYouTubeView(): void {
     console.log(`[YouTube] loading YouTube TV (needsReload=${needsReload}, url="${currentUrl}")`)
     currentLoadFailed = false
     needsReload = false
+    isShowingFallback = true
+    pendingYouTubeLoad = true
     view.webContents
-      .loadURL(YOUTUBE_TV_URL)
+      .loadURL(FALLBACK_URL)
       .catch((err) => console.error('[YouTube] loadURL failed:', err))
     return
   }
@@ -413,6 +437,8 @@ export function destroyYouTubeView(): void {
   }
   currentLoadFailed = false
   needsReload = false
+  isShowingFallback = false
+  pendingYouTubeLoad = false
   if (!view) return
   if (parentWindow && !parentWindow.isDestroyed() && isInContentView) {
     try {

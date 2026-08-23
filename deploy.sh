@@ -34,15 +34,16 @@ else
   pnpm exec electron-builder --linux AppImage --arm64 --publish never --config
 fi
 
-echo "→ [3/5] Copying AppImage to install location"
+echo "→ [3/5] Stopping any running instance"
+pkill -f LIVI.AppImage 2>/dev/null || true
+sleep 1
+
+echo "→ [4/5] Copying AppImage to install location"
 mkdir -p "$(dirname "$APPIMAGE_INSTALL_PATH")"
 cp dist/*.AppImage "$APPIMAGE_INSTALL_PATH"
 
-echo "→ [4/5] Setting executable flag"
+echo "→ [5/5] Setting executable flag and launching"
 chmod +x "$APPIMAGE_INSTALL_PATH"
-
-echo "→ [5/5] Stopping any running instance and launching"
-pkill -f LIVI.AppImage 2>/dev/null || true
 sleep 1
 "$APPIMAGE_INSTALL_PATH" --no-sandbox > "$APPIMAGE_LOG" 2>&1 &
 

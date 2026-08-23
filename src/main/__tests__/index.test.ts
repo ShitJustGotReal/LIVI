@@ -9,7 +9,12 @@ vi.mock('../config/loadConfig', () => ({
 vi.mock('../window/createWindow', () => ({
   createMainWindow: vi.fn(),
   getMainWindow: vi.fn(function () {
-    return {}
+    return {
+      on: vi.fn(),
+      webContents: {
+        on: vi.fn()
+      }
+    }
   })
 }))
 
