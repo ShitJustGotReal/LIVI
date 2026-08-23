@@ -13,8 +13,8 @@ import { configEvents } from './utils'
 export function registerYoutubeIpc(runtimeState: runtimeStateProps): void {
   setYouTubeTouchStepPx(runtimeState.config.youtubeTouchStepPx ?? 60)
   configEvents.on('changed', (cfg) => setYouTubeTouchStepPx(cfg.youtubeTouchStepPx ?? 60))
-  registerIpcHandle('youtube:activate', () => {
-    showYouTubeView()
+  registerIpcHandle('youtube:activate', async () => {
+    await showYouTubeView()
     return getYouTubeViewState()
   })
 

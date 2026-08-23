@@ -195,6 +195,9 @@ let pendingYouTubeLoad = false
 let reloadTimer: ReturnType<typeof setTimeout> | null = null
 // Set when back button fires; lets the subsequent deactivate IPC skip its hide
 let backActionPending = false
+// Cached nav geometry for partial bounds during fallback
+let cachedNavW = 0
+let cachedNavOnRight = false
 
 function createView(): WebContentsView {
   const v = new WebContentsView({
@@ -234,6 +237,7 @@ function createView(): WebContentsView {
       console.log('[YouTube] did-finish-load: YouTube loaded successfully')
       needsReload = false
       isShowingFallback = false
+      updateBounds()
       if (reloadTimer) {
         clearTimeout(reloadTimer)
         reloadTimer = null
@@ -296,10 +300,15 @@ function handleBackAction(): void {
 function updateBounds(): void {
   if (!view || !parentWindow || parentWindow.isDestroyed()) return
   const [w, h] = parentWindow.getContentSize()
-  // Off-screen: keep full viewport size so IntersectionObserver/ResizeObserver see no change
-  const bounds = isHiddenOffScreen
-    ? { x: -w, y: 0, width: w, height: h }
-    : { x: 0, y: 0, width: w, height: h }
+  let bounds: { x: number; y: number; width: number; height: number }
+  if (isHiddenOffScreen) {
+    bounds = { x: -w, y: 0, width: w, height: h }
+  } else if (isShowingFallback && cachedNavW > 0) {
+    const cw = Math.max(w - cachedNavW, 1)
+    bounds = { x: cachedNavOnRight ? 0 : cachedNavW, y: 0, width: cw, height: h }
+  } else {
+    bounds = { x: 0, y: 0, width: w, height: h }
+  }
   view.setBounds(bounds)
 }
 
@@ -350,7 +359,7 @@ export function takeBackActionPending(): boolean {
   return pending
 }
 
-export function showYouTubeView(): void {
+export async function showYouTubeView(): Promise<void> {
   if (!parentWindow || parentWindow.isDestroyed()) return
 
   console.log(
@@ -373,23 +382,41 @@ export function showYouTubeView(): void {
     isInContentView = true
   }
 
-  isHiddenOffScreen = false
-  updateBounds()
   sessionActive = true
 
   if (needsReload || !view.webContents.getURL().startsWith('https://www.youtube.com')) {
     const currentUrl = view.webContents.getURL()
     console.log(`[YouTube] loading YouTube TV (needsReload=${needsReload}, url="${currentUrl}")`)
+
+    const [navW, rhd] = await Promise.all([
+      parentWindow.webContents
+        .executeJavaScript("document.getElementById('nav-root')?.offsetWidth ?? 0")
+        .catch(() => 0),
+      parentWindow.webContents
+        .executeJavaScript("document.getElementById('main')?.style.flexDirection === 'row-reverse'")
+        .catch(() => false)
+    ])
+
+    if (!view || view.webContents.isDestroyed() || !isInContentView) return
+
+    const zoomFactor = parentWindow.webContents.getZoomFactor()
+    cachedNavW = Math.ceil((navW as number) * zoomFactor)
+    cachedNavOnRight = rhd as boolean
+
     currentLoadFailed = false
     needsReload = false
     isShowingFallback = true
     pendingYouTubeLoad = true
+    isHiddenOffScreen = false
+    updateBounds()
     view.webContents
       .loadURL(FALLBACK_URL)
       .catch((err) => console.error('[YouTube] loadURL failed:', err))
     return
   }
 
+  isHiddenOffScreen = false
+  updateBounds()
   view.webContents
     .executeJavaScript(
       `try { const v = document.querySelector('video'); if (v) v.play().catch(()=>{}); } catch {}`
